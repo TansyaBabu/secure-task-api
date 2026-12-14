@@ -1,0 +1,963 @@
+{
+  "info": {
+    "name": "Secure Task Management API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "admin_email",
+      "value": "admin@example.com"
+    },
+    {
+      "key": "admin_password",
+      "value": "Admin@12345"
+    },
+    {
+      "key": "jwt_secret",
+      "value": "local-development-secret-change-me-1234567890"
+    },
+    {
+      "key": "bad_token",
+      "value": "not-a-real-token"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Register user A",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"User A\", \"email\": \"{{email_a}}\", \"password\": \"Password@1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.collectionVariables.set('user_a_id', pm.response.json().data.id);"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const run = Date.now();",
+              "pm.collectionVariables.set('email_a', `usera${run}@example.com`);",
+              "pm.collectionVariables.set('email_b', `userb${run}@example.com`);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01b Register user B",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"User B\", \"email\": \"{{email_b}}\", \"password\": \"Password@1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Register an existing email",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"User A\", \"email\": \"{{email_a}}\", \"password\": \"Password@1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Login user A",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email_a}}\", \"password\": \"Password@1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.collectionVariables.set('token_a', pm.response.json().data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03b Login user B",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email_b}}\", \"password\": \"Password@1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.collectionVariables.set('token_b', pm.response.json().data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03c Login admin",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{admin_email}}\", \"password\": \"{{admin_password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.collectionVariables.set('token_admin', pm.response.json().data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Login with wrong password",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email_a}}\", \"password\": \"WrongPassword\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Protected endpoint without token",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06a Invalid token",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bad_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06b Expired token",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{expired_token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const enc = s => CryptoJS.enc.Base64.stringify(s).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+              "const part = o => enc(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
+              "const now = Math.floor(Date.now() / 1000);",
+              "const unsigned = part({alg: 'HS256', typ: 'JWT'}) + '.' + part({sub: String(pm.collectionVariables.get('user_a_id')), iss: 'secure-task-api', aud: ['secure-task-api-clients'], iat: now - 7200, exp: now - 3600});",
+              "const sig = enc(CryptoJS.HmacSHA256(unsigned, pm.collectionVariables.get('jwt_secret')));",
+              "pm.collectionVariables.set('expired_token', unsigned + '.' + sig);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Create task as user A",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/tasks",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Write report\",\"description\":\"Week 7 assessment\",\"status\":\"Pending\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.collectionVariables.set('task_a', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07b Create task as user B",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/tasks",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_b}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Write report\",\"description\":\"Week 7 assessment\",\"status\":\"Pending\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.collectionVariables.set('task_b', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 List own tasks (user A)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.test('only own tasks', () => pm.response.json().data.forEach(t => pm.expect(t.created_by).to.eql(Number(pm.collectionVariables.get('user_a_id')))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08b Get own task",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks/{{task_a}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08c Update own task",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/tasks/{{task_a}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Updated title\",\"description\":\"Updated\",\"status\":\"In Progress\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09a View another user's task",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks/{{task_b}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09b Update another user's task",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/tasks/{{task_b}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Updated title\",\"description\":\"Updated\",\"status\":\"In Progress\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09c Delete another user's task",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/tasks/{{task_b}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10a Normal user lists all users",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/admin/users",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10b Normal user changes a role",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/admin/users/{{user_a_id}}/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\":\"admin\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11a Admin lists all users",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/admin/users",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11b Admin views user B's task",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks/{{task_b}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11c Admin updates user B's task",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/api/tasks/{{task_b}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Updated title\",\"description\":\"Updated\",\"status\":\"In Progress\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11d Admin deletes user B's task",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/tasks/{{task_b}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12a Deleted task is not found",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks/{{task_b}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12b Missing title",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/tasks",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13a Filter by status (optional)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks?status=In%20Progress",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.test('only that status', () => pm.response.json().data.forEach(t => pm.expect(t.status).to.eql('In Progress')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13b Pagination (optional)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks?page=1&limit=5",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));",
+              "pm.test('page details returned', () => pm.expect(pm.response.json()).to.include.keys('page','limit','total'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13c Invalid limit",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/tasks?limit=0",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12c Delete own task",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/tasks/{{task_a}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_a}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('no password data in response', () => pm.expect(pm.response.text()).to.not.include('password_hash'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
